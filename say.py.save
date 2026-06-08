@@ -1,0 +1,29 @@
+import os, sys
+os.environ.setdefault("COQUI_TOS_AGREED", "1")
+
+import torch
+from TTS.api import TTS
+
+SPEAKER_WAV = "voice_ref.wav"   # твой образец голоса
+OUT_FILE = "output.wav"
+
+# Текст берём из аргументов командной строки
+text = " ".join(sys.argv[1:]).strip()
+if not text:
+    print("Использование: python3 xtts_say.py \"твой текст\" [язык]")
+    print("Язык по умолчанию ru. Примеры языков: ru, en, ar")
+    sys.exit(1)
+
+# Если последний аргумент — код языка (ru/en/ar), берём его как язык
+lang = "ru"
+parts = text.rsplit(" ", 1)
+if len(parts) == 2 and parts[1] in ("ru", "en", "ar"):
+    text, lang = parts[0], parts[1]
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+print(f"Устройство: {device} | язык: {lang}")
+print(f"Текст: {text}")
+
+tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
+tts.tts_to_file(text=text, language=lang, file_path=OUT_FILE, speaker_wav=SPEAKER_WAV)
+print(f"Готово -> {OUT_FILE}")
